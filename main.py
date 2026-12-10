@@ -1,6 +1,7 @@
 import os
 import re
 import asyncio
+import base64
 from telethon import TelegramClient, events
 from telethon.sessions import StringSession
 import yt_dlp
@@ -10,22 +11,37 @@ API_HASH = "80f130fb215b4e36a44dd6e615f903aa"
 _fallback_session = "".join(
     "1BJWap1wBu8YXLbzG5tN3bB2_M0lBYmvbgL0bo4XKo3r-xkIBjaZ0rSxWNVfiSoVblPoealmKpjSdSD6JeHxe-eEGqqmgkVSabuWs0hbqn520wf3VZmD_mzM5Neky3KArG-CfaltNP-fbz4DgmmConTBpqr7A_HS_uxMYD9MHGKCn0arXHV2ZS6-cc6ZVJjcbCwz_S5r8JF_nji6LRRc7dK4uMUn_kQXJ2Me6I1w848zfPJEzrP4BpflgMBQ_52JySBU2Zqdjk4cf5EWNmLBpMQNTvtazZ0LBbXAvZp7LpF3z-3-G1Ew5LBaI4I6tjS_fXfRTpRSsbNZ43dBAVuH8Xmwux4F8No=".split()
 )
-raw_session = "".join(os.environ.get("SESSION_STRING", _fallback_session).split())
-SESSION_STRING = raw_session + ("=" * ((4 - len(raw_session) % 4) % 4))
 TARGET_GC_NAME = os.environ.get("TARGET_GC_NAME", "Yappers")
 
 
-def build_session(s: str) -> StringSession:
-    if not s:
-        return StringSession()
-    try:
-        return StringSession(s)
-    except Exception as e:
-        print(f"SESSION_STRING invalid hai ({e}), blank session se start kar raha hoon.")
-        return StringSession()
+def normalize_session_string(raw: str) -> str:
+    cleaned = "".join((raw or "").split()).rstrip("=")
+    if not cleaned:
+        return ""
+    for pad_len in range(4):
+        candidate = cleaned + ("=" * pad_len)
+        try:
+            base64.urlsafe_b64decode(candidate.encode("ascii"))
+            return candidate
+        except Exception:
+            continue
+    return ""
 
 
-client = TelegramClient(build_session(SESSION_STRING), API_ID, API_HASH)
+def build_session() -> StringSession:
+    env_val = os.environ.get("SESSION_STRING", "")
+    for source_str in (env_val, _fallback_session):
+        norm = normalize_session_string(source_str)
+        if norm:
+            try:
+                return StringSession(norm)
+            except Exception:
+                continue
+    print("Warning: Valid SESSION_STRING nahi mili; Render env mein SESSION_STRING set karein.")
+    return StringSession()
+
+
+client = TelegramClient(build_session(), API_ID, API_HASH)
 
 YT_REGEX = re.compile(
     r"(https?://(?:www\.)?(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/shorts/)[^\s]+)"
