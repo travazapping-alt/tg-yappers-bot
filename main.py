@@ -14,7 +14,18 @@ raw_session = "".join(os.environ.get("SESSION_STRING", _fallback_session).split(
 SESSION_STRING = raw_session + ("=" * ((4 - len(raw_session) % 4) % 4))
 TARGET_GC_NAME = os.environ.get("TARGET_GC_NAME", "Yappers")
 
-client = TelegramClient(StringSession(SESSION_STRING), API_ID, API_HASH)
+
+def build_session(s: str) -> StringSession:
+    if not s:
+        return StringSession()
+    try:
+        return StringSession(s)
+    except Exception as e:
+        print(f"SESSION_STRING invalid hai ({e}), blank session se start kar raha hoon.")
+        return StringSession()
+
+
+client = TelegramClient(build_session(SESSION_STRING), API_ID, API_HASH)
 
 YT_REGEX = re.compile(
     r"(https?://(?:www\.)?(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/shorts/)[^\s]+)"
