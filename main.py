@@ -7,10 +7,10 @@ import yt_dlp
 
 API_ID = 37632730
 API_HASH = "80f130fb215b4e36a44dd6e615f903aa"
-raw_session = os.environ.get(
-    "SESSION_STRING",
-    "1BJWap1wBu8YXLbzG5tN3bB2_M0lBYmvbgL0bo4XKo3r-xkIBjaZ0rSxWNVfiSoVblPoealmKpjSdSD6JeHxe-eEGqqmgkVSabuWs0hbqn520wf3VZmD_mzM5Neky3KArG-CfaltNP-fbz4DgmmConTBpqr7A_HS_uxMYD9MHGKCn0arXHV2ZS6-cc6ZVJjcbCwz_S5r8JF_nji6LRRc7dK4uMUn_kQXJ2Me6I1w848zfPJEzrP4BpflgMBQ_52JySBU2Zqdjk4cf5EWNmLBpMQNTvtazZ0LBbXAvZp7LpF3z-3-G1Ew5LBaI4I6tjS_fXfRTpRSsbNZ43dBAVuH8Xmwux4F8No=",
-).strip()
+_fallback_session = "".join(
+    "1BJWap1wBu8YXLbzG5tN3bB2_M0lBYmvbgL0bo4XKo3r-xkIBjaZ0rSxWNVfiSoVblPoealmKpjSdSD6JeHxe-eEGqqmgkVSabuWs0hbqn520wf3VZmD_mzM5Neky3KArG-CfaltNP-fbz4DgmmConTBpqr7A_HS_uxMYD9MHGKCn0arXHV2ZS6-cc6ZVJjcbCwz_S5r8JF_nji6LRRc7dK4uMUn_kQXJ2Me6I1w848zfPJEzrP4BpflgMBQ_52JySBU2Zqdjk4cf5EWNmLBpMQNTvtazZ0LBbXAvZp7LpF3z-3-G1Ew5LBaI4I6tjS_fXfRTpRSsbNZ43dBAVuH8Xmwux4F8No=".split()
+)
+raw_session = "".join(os.environ.get("SESSION_STRING", _fallback_session).split())
 SESSION_STRING = raw_session + ("=" * ((4 - len(raw_session) % 4) % 4))
 TARGET_GC_NAME = os.environ.get("TARGET_GC_NAME", "Yappers")
 
