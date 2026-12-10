@@ -1,0 +1,120 @@
+import os
+import re
+import asyncio
+from telethon import TelegramClient, events
+from telethon.sessions import StringSession
+import yt_dlp
+
+API_ID = 37632730
+API_HASH = "80f130fb215b4e36a44dd6e615f903aa"
+SESSION_STRING = "1BJWap1wBu5SKAtSv20EzeJ4u_fAj46-Ih3SK7J0cMCE6lC1RcNTxbgS7zohcQ-jQ7m5WxCUxy-xJHN-FKRASsfJR3o0tK4mr24lDd_K3SlGzbhSkJzNx55fJJfFy52-dmBHZTjdLd_Vgm60awfaR6IueTmLzJtHAD39lzE8JvVr6fJIoRG5i7Z3Qi9KdTvuZb75zJW3jnuXDkeRRIsG63aRMzKpfaEuYFMWr85gAgXmUDYGuNOP6y0Apk6R6fRuA0fuCr-cLmuN-_QbbYsBR005LjL42IBprTe2t2lqxalJ1PFs8k8YSY7pmGIF8-c0plt6XcXY_BoeYYZ0U84x9VfhgbVFq78="
+TARGET_GC_NAME = os.environ.get("TARGET_GC_NAME", "Yappers")
+
+client = TelegramClient(StringSession(SESSION_STRING), API_ID, API_HASH)
+
+YT_REGEX = re.compile(
+    r"(https?://(?:www\.)?(?:youtube\.com/watch\?v=|youtu\.be/|youtube\.com/shorts/)[^\s]+)"
+)
+
+
+async def get_yappers_chat():
+    async for dialog in client.iter_dialogs():
+        if (
+            dialog.is_group
+            and dialog.name
+            and dialog.name.strip().lower() == TARGET_GC_NAME.strip().lower()
+        ):
+            return dialog
+    return None
+
+
+def download_audio(yt_url: str, output_path: str = "stream_audio.mp3") -> str:
+    if os.path.exists(output_path):
+        os.remove(output_path)
+
+    ydl_opts = {
+        "format": "bestaudio/best",
+        "outtmpl": "stream_audio.%(ext)s",
+        "noplaylist": True,
+        "quiet": True,
+        "postprocessors": [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": "128",
+            }
+        ],
+    }
+
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        ydl.extract_info(yt_url, download=True)
+
+    return output_path
+
+
+@client.on(events.NewMessage(outgoing=True, pattern=r"^/attack\s+(.+)"))
+async def attack_handler(event):
+    if not event.is_reply:
+        await event.edit("Kisi ke message ko slide (reply) karke command bhejein!")
+        return
+
+    raw_text = event.pattern_match.group(1)
+    if ":" not in raw_text:
+        await event.edit("Sahi format: /attack message : count")
+        return
+
+    msg_to_send, count_str = raw_text.rsplit(":", 1)
+    msg_to_send = msg_to_send.strip()
+    count_str = count_str.strip()
+
+    if not count_str.isdigit():
+        await event.edit("Count ek number hona chahiye!")
+        return
+
+    count = int(count_str)
+    reply_msg_id = event.reply_to_msg_id
+
+    await event.delete()
+
+    for _ in range(count):
+        await client.send_message(
+            entity=event.chat_id,
+            message=msg_to_send,
+            reply_to=reply_msg_id,
+        )
+        await asyncio.sleep(0.5)
+
+
+@client.on(events.NewMessage(incoming=False, outgoing=True, chats="me"))
+async def saved_yt_handler(event):
+    match = YT_REGEX.search(event.raw_text or "")
+    if not match:
+        return
+
+    yt_url = match.group(1)
+    print(f"Saved Messages mein YouTube link mila: {yt_url}")
+
+    target_gc = await get_yappers_chat()
+    if not target_gc:
+        print(f"'{TARGET_GC_NAME}' naam ka group nahi mila.")
+        return
+
+    print(f"Target GC mil gaya: {target_gc.name} (ID: {target_gc.id})")
+
+    try:
+        audio_file = await asyncio.to_thread(download_audio, yt_url)
+        print(f"Audio ready hai: {audio_file}")
+
+        # Yahan voice chat call join karke audio_file stream karne ka call add hoga
+    except Exception as e:
+        print(f"Audio process karne mein error aaya: {e}")
+
+
+async def main():
+    await client.start()
+    print("Main userbot active hai...")
+    await client.run_until_disconnected()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
